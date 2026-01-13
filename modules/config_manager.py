@@ -1,6 +1,6 @@
 """
 配置管理模块
-负责读取 .env 文件中的配置信息
+负责读取 .env 文件中的配置信息（CDP接管模式，无需账号密码）
 """
 import os
 from pathlib import Path
@@ -8,10 +8,10 @@ from dotenv import load_dotenv
 
 
 class ConfigManager:
-    """配置管理器"""
+    """配置管理器 - CDP接管模式"""
 
-    # 必需的配置项
-    REQUIRED_KEYS = ["BHSS_ACCOUNT", "BHSS_PASSWORD", "BASE_URL"]
+    # 必需的配置项（移除了账号密码）
+    REQUIRED_KEYS = ["BASE_URL"]
 
     def __init__(self, env_file: str = ".env"):
         """
@@ -54,19 +54,9 @@ class ConfigManager:
         return self.config.get(key, default)
 
     @property
-    def account(self) -> str:
-        """获取账号"""
-        return self.get("BHSS_ACCOUNT")
-
-    @property
-    def password(self) -> str:
-        """获取密码"""
-        return self.get("BHSS_PASSWORD")
-
-    @property
     def base_url(self) -> str:
         """获取基础 URL"""
         return self.get("BASE_URL")
 
     def __repr__(self):
-        return f"ConfigManager(base_url={self.base_url}, account={self.account})"
+        return f"ConfigManager(base_url={self.base_url})"

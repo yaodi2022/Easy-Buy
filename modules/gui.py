@@ -27,7 +27,7 @@ class EasyBuyGUI:
 
         # 创建主窗口
         self.root = tk.Tk()
-        self.root.title("Easy-Buy 自动化采购助手")
+        self.root.title("Easy-Buy 自动化采购助手 (CDP接管模式)")
         self.root.geometry("800x600")
         self.root.resizable(True, True)
 
@@ -59,6 +59,16 @@ class EasyBuyGUI:
             font=("Microsoft YaHei", 16, "bold")
         )
         title_label.grid(row=0, column=0, columnspan=2, pady=(0, 20), sticky=tk.W)
+
+        # 使用说明
+        info_label = ttk.Label(
+            main_frame,
+            text="使用说明：请先使用调试模式启动 Edge (msedge.exe --remote-debugging-port=9222)，"
+                 "手动登录内网系统并停留在待办流程页面，然后点击开始运行。",
+            font=("Microsoft YaHei", 9),
+            foreground="blue"
+        )
+        info_label.grid(row=0, column=0, columnspan=2, pady=(0, 10), sticky=tk.W)
 
         # 日期输入区域
         date_frame = ttk.LabelFrame(main_frame, text="筛选条件", padding="10")
@@ -116,12 +126,13 @@ class EasyBuyGUI:
         log_frame = ttk.LabelFrame(main_frame, text="运行日志", padding="10")
         log_frame.grid(row=3, column=0, columnspan=2, sticky=(tk.W, tk.E, tk.N, tk.S))
 
-        # 日志文本框
+        # 日志文本框（带垂直滚动条）
         self.log_text = scrolledtext.ScrolledText(
             log_frame,
             wrap=tk.WORD,
             font=("Consolas", 9),
-            state=tk.DISABLED
+            state=tk.DISABLED,
+            height=20
         )
         self.log_text.grid(row=0, column=0, sticky=(tk.W, tk.E, tk.N, tk.S))
 
@@ -131,9 +142,10 @@ class EasyBuyGUI:
 
         # 配置日志文本框标签样式
         self.log_text.tag_config("INFO", foreground="black")
-        self.log_text.tag_config("WARNING", foreground="orange")
+        self.log_text.tag_config("WARNING", foreground="#FF8C00")  # 深橙色
         self.log_text.tag_config("ERROR", foreground="red")
         self.log_text.tag_config("DEBUG", foreground="gray")
+        self.log_text.tag_config("SUCCESS", foreground="green")
 
         # 状态栏
         self.status_var = tk.StringVar(value="就绪")
@@ -195,17 +207,37 @@ class EasyBuyGUI:
             self.date_entry.config(state=tk.NORMAL)
             self.status_var.set("已停止")
 
-    def log_message(self, level: str, message: str):
+    def log_message(self, level_or_message: str, message: Optional[str] = None):
         """
-        输出日志到文本框
+        输出日志到文本框（带时间戳）
+        支持两种调用方式：
+        1. log_message(level, message) - 两个参数
+        2. log_message(formatted_message) - 一个参数（格式化后的消息）
 
         Args:
-            level: 日志级别
-            message: 日志消息
+            level_or_message: 日志级别 或 格式化后的消息字符串
+            message: 日志消息（可选）
         """
-        # 格式化消息
-        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        formatted_message = f"[{timestamp}] [{level}] {message}\n"
+        # 判断调用方式
+        if message is None:
+            # 单参数调用：直接使用传入的格式化消息
+            formatted_message = level_or_message
+            # 从格式化消息中提取日志级别
+            level = "INFO"
+            if "[ERROR]" in formatted_message:
+                level = "ERROR"
+            elif "[WARNING]" in formatted_message:
+                level = "WARNING"
+            elif "[DEBUG]" in formatted_message:
+                level = "DEBUG"
+            elif "[SUCCESS]" in formatted_message:
+                level = "SUCCESS"
+        else:
+            # 双参数调用：格式化消息
+            level = level_or_message
+            # 格式化消息 - 使用短时间格式 [HH:MM:SS]
+            timestamp = datetime.now().strftime("%H:%M:%S")
+            formatted_message = f"[{timestamp}] [{level}] {message}\n"
 
         # 启用文本框
         self.log_text.config(state=tk.NORMAL)
